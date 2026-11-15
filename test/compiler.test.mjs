@@ -3,6 +3,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeProcess from "node:process";
 import NodeTest from "node:test";
 import * as NodeURL from "node:url";
 
@@ -79,6 +80,64 @@ NodeTest("base checks incomplete returns, dead bindings, and declaration files",
         );
       }
     }
+  } finally {
+    NodeFS.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+NodeTest("vendored Node source profile emits runnable JavaScript from .ts imports", () => {
+  const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "typescript-policy-emit-"));
+  const destination = NodePath.join(directory, "tools", "typescript-config-policy");
+
+  try {
+    const exported = NodeChildProcess.spawnSync(
+      NodeProcess.execPath,
+      [NodePath.join(root, "scripts", "vendor.mjs"), destination],
+      { encoding: "utf8" },
+    );
+
+    NodeAssert.equal(exported.status, 0, exported.stdout + exported.stderr);
+    NodeFS.writeFileSync(NodePath.join(directory, "package.json"), '{"type":"module"}\n');
+    NodeFS.writeFileSync(NodePath.join(directory, "value.ts"), "export const value = 42;\n");
+    NodeFS.writeFileSync(
+      NodePath.join(directory, "index.ts"),
+      'export { value } from "./value.ts";\n',
+    );
+    NodeFS.writeFileSync(
+      NodePath.join(directory, "tsconfig.json"),
+      JSON.stringify({
+        extends: NodePath.join(destination, "node-ts-source.json"),
+        compilerOptions: {
+          declaration: true,
+          lib: ["ES2024"],
+          noEmitOnError: true,
+          outDir: "dist",
+          target: "ES2024",
+          types: [],
+        },
+        files: ["index.ts"],
+      }),
+    );
+
+    const compiled = NodeChildProcess.spawnSync(
+      tsc,
+      ["-p", NodePath.join(directory, "tsconfig.json"), "--pretty", "false"],
+      { encoding: "utf8" },
+    );
+
+    NodeAssert.equal(compiled.status, 0, compiled.stdout + compiled.stderr);
+
+    const executed = NodeChildProcess.spawnSync(
+      NodeProcess.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        'import { value } from "./dist/index.js"; if (value !== 42) throw new Error("Unexpected emitted value");',
+      ],
+      { cwd: directory, encoding: "utf8" },
+    );
+
+    NodeAssert.equal(executed.status, 0, executed.stdout + executed.stderr);
   } finally {
     NodeFS.rmSync(directory, { recursive: true, force: true });
   }
