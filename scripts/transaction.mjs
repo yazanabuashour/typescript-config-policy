@@ -5,7 +5,7 @@ import * as NodeProcess from "node:process";
 
 export const repository = "https://github.com/yazanabuashour/typescript-config-policy";
 
-export function pathIdentity(path) {
+function pathIdentity(path) {
   try {
     const stat = NodeFS.lstatSync(path, { bigint: true });
 
@@ -41,14 +41,14 @@ export function assertOutsideSource(path, root) {
   }
 }
 
-export function recordState(workspace, state) {
+function recordState(workspace, state) {
   const temporary = NodePath.join(workspace, "state.json.tmp");
 
   NodeFS.writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { flag: "wx" });
   NodeFS.renameSync(temporary, NodePath.join(workspace, "state.json"));
 }
 
-export function finishTransaction(workspace) {
+function finishTransaction(workspace) {
   for (const file of ["staging", "backup", "state.json.tmp", "state.json"]) {
     NodeFS.rmSync(NodePath.join(workspace, file), { recursive: true, force: true });
   }
@@ -56,7 +56,7 @@ export function finishTransaction(workspace) {
   NodeFS.rmdirSync(workspace);
 }
 
-export function rollbackSnapshot(workspace, state, error) {
+function rollbackSnapshot(workspace, state, error) {
   const temporary = NodePath.join(workspace, "staging");
   const backup = NodePath.join(workspace, "backup");
   const errors = [error];
@@ -169,9 +169,8 @@ function readState(workspace, destination) {
   }
 }
 
-export function recoverSnapshot(destination, root) {
+function recoverSnapshot(workspace, destination, root) {
   const parent = NodePath.dirname(destination);
-  const workspace = NodePath.join(parent, ".typescript-config-policy.transaction");
 
   const legacy = NodeFS.readdirSync(parent).filter((entry) =>
     /^\.typescript-config-policy\.(new|old)-/.test(entry),
@@ -251,4 +250,69 @@ export function recoverSnapshot(destination, root) {
   NodeProcess.stderr.write(
     `Recovered snapshot transaction: ${workspace}; destination: ${destination}; recorded owner: ${JSON.stringify(state)}; observed identities: ${JSON.stringify(observed)}\n`,
   );
+}
+
+/** The caller must hold the parent directory lock. */
+export function replaceSnapshot(destination, root, prepareSnapshot) {
+  const workspace = NodePath.join(
+    NodePath.dirname(destination),
+    ".typescript-config-policy.transaction",
+  );
+
+  assertOutsideSource(destination, root);
+  recoverSnapshot(workspace, destination, root);
+  assertOutsideSource(destination, root);
+
+  const previous = pathIdentity(destination);
+
+  if (previous !== null) {
+    try {
+      if (NodeFS.readdirSync(destination).length > 0) {
+        const current = JSON.parse(
+          NodeFS.readFileSync(NodePath.join(destination, "SOURCE.json"), "utf8"),
+        );
+
+        if (current?.repository !== repository)
+          throw new Error("SOURCE.json repository does not match");
+      }
+    } catch (error) {
+      throw new Error(`Refusing to replace an unidentified snapshot: ${destination}`, {
+        cause: error,
+      });
+    }
+  }
+
+  const temporary = NodePath.join(workspace, "staging");
+  const backup = NodePath.join(workspace, "backup");
+  const writeSnapshot = prepareSnapshot();
+
+  NodeFS.mkdirSync(workspace);
+
+  const state = {
+    version: 1,
+    repository,
+    destination,
+    sourceRoot: root,
+    pid: NodeProcess.pid,
+    workspace: pathIdentity(workspace),
+    previous,
+    staged: null,
+  };
+
+  try {
+    recordState(workspace, state);
+    NodeFS.mkdirSync(temporary);
+
+    writeSnapshot(temporary);
+    state.staged = pathIdentity(temporary);
+    recordState(workspace, state);
+
+    if (previous !== null) NodeFS.renameSync(destination, backup);
+
+    NodeFS.renameSync(temporary, destination);
+  } catch (error) {
+    rollbackSnapshot(workspace, state, error);
+  }
+
+  finishTransaction(workspace);
 }

@@ -5,14 +5,11 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
-import * as NodeURL from "node:url";
 import * as SnapshotTransaction from "./transaction.mjs";
 
 const repository = SnapshotTransaction.repository;
 
-const root = NodeFS.realpathSync(
-  NodePath.dirname(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url))),
-);
+const root = NodeFS.realpathSync(NodePath.dirname(import.meta.dirname));
 
 const profiles = ["base.json", "bundler.json", "node-ts-source.json", "node.json", "portable.json"];
 
@@ -36,31 +33,7 @@ The consumer's TypeScript configuration selects a profile and owns its runtime
 settings. See the source repository's README for profile details.
 `;
 
-/** Runs in the flock-owned worker, not as a standalone export API. */
-export function updateSnapshot(destination) {
-  SnapshotTransaction.assertOutsideSource(destination, root);
-  SnapshotTransaction.recoverSnapshot(destination, root);
-  SnapshotTransaction.assertOutsideSource(destination, root);
-
-  const previous = SnapshotTransaction.pathIdentity(destination);
-
-  if (previous !== null) {
-    try {
-      if (NodeFS.readdirSync(destination).length > 0) {
-        const current = JSON.parse(
-          NodeFS.readFileSync(NodePath.join(destination, "SOURCE.json"), "utf8"),
-        );
-
-        if (current?.repository !== repository)
-          throw new Error("SOURCE.json repository does not match");
-      }
-    } catch (error) {
-      throw new Error(`Refusing to replace an unidentified snapshot: ${destination}`, {
-        cause: error,
-      });
-    }
-  }
-
+function prepareSnapshot() {
   const contents = profiles.map((file) => [file, NodeFS.readFileSync(NodePath.join(root, file))]);
   const digest = NodeCrypto.createHash("sha256");
 
@@ -72,50 +45,22 @@ export function updateSnapshot(destination) {
 
   const source = { repository, contentSha256: digest.digest("hex") };
 
-  const workspace = NodePath.join(
-    NodePath.dirname(destination),
-    ".typescript-config-policy.transaction",
-  );
-
-  const temporary = NodePath.join(workspace, "staging");
-  const backup = NodePath.join(workspace, "backup");
-  NodeFS.mkdirSync(workspace);
-
-  const state = {
-    version: 1,
-    repository,
-    destination,
-    sourceRoot: root,
-    pid: NodeProcess.pid,
-    workspace: SnapshotTransaction.pathIdentity(workspace),
-    previous,
-    staged: null,
-  };
-
-  try {
-    SnapshotTransaction.recordState(workspace, state);
-    NodeFS.mkdirSync(temporary);
-
+  return (staging) => {
     for (const [file, content] of contents)
-      NodeFS.writeFileSync(NodePath.join(temporary, file), content);
+      NodeFS.writeFileSync(NodePath.join(staging, file), content);
 
-    NodeFS.copyFileSync(NodePath.join(root, "LICENSE"), NodePath.join(temporary, "LICENSE"));
-    NodeFS.writeFileSync(NodePath.join(temporary, "README.md"), readme);
+    NodeFS.copyFileSync(NodePath.join(root, "LICENSE"), NodePath.join(staging, "LICENSE"));
+    NodeFS.writeFileSync(NodePath.join(staging, "README.md"), readme);
     NodeFS.writeFileSync(
-      NodePath.join(temporary, "SOURCE.json"),
+      NodePath.join(staging, "SOURCE.json"),
       `${JSON.stringify(source, null, 2)}\n`,
     );
-    state.staged = SnapshotTransaction.pathIdentity(temporary);
-    SnapshotTransaction.recordState(workspace, state);
+  };
+}
 
-    if (previous !== null) NodeFS.renameSync(destination, backup);
-
-    NodeFS.renameSync(temporary, destination);
-  } catch (error) {
-    SnapshotTransaction.rollbackSnapshot(workspace, state, error);
-  }
-
-  SnapshotTransaction.finishTransaction(workspace);
+/** Runs in the flock-owned worker, not as a standalone export API. */
+export function updateSnapshot(destination) {
+  SnapshotTransaction.replaceSnapshot(destination, root, prepareSnapshot);
 }
 
 function run() {
@@ -178,7 +123,6 @@ function run() {
 if (
   NodeProcess.argv[1] &&
   NodeFS.existsSync(NodeProcess.argv[1]) &&
-  NodeFS.realpathSync(NodeProcess.argv[1]) ===
-    NodeFS.realpathSync(NodeURL.fileURLToPath(import.meta.url))
+  NodeFS.realpathSync(NodeProcess.argv[1]) === NodeFS.realpathSync(import.meta.filename)
 )
   run();

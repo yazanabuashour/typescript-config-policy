@@ -97,23 +97,20 @@ NodeTest("vendor attempts rollback even when cleanup fails and preserves failure
       );
 
       const entries = NodeFS.existsSync(workspace) ? NodeFS.readdirSync(workspace) : [];
-      const backup = entries.find((entry) => entry === "backup");
-      const staging = entries.find((entry) => entry === "staging");
+      const cleanupFailed = faults.includes("cleanup");
+      const backupRetained = faults.includes("rollback") || faults.includes("occupied");
+      const retained = cleanupFailed || backupRetained;
 
-      if (faults.includes("cleanup")) {
+      if (cleanupFailed) {
         NodeAssert.match(result.stderr, /Unable to remove snapshot staging directory: .*\/staging/);
         NodeAssert.match(result.stderr, /injected cleanup failure/);
-        NodeAssert.ok(staging, result.stderr);
-      } else {
-        NodeAssert.equal(staging, undefined);
       }
 
       let preserved = destination;
 
-      if (faults.includes("rollback") || faults.includes("occupied")) {
+      if (backupRetained) {
         NodeAssert.match(result.stderr, /Unable to restore snapshot from backup: .*\/backup/);
-        NodeAssert.ok(backup, result.stderr);
-        preserved = NodePath.join(workspace, backup);
+        preserved = NodePath.join(workspace, "backup");
 
         if (faults.includes("occupied")) {
           NodeAssert.match(result.stderr, /Snapshot destination is occupied/);
@@ -126,28 +123,20 @@ NodeTest("vendor attempts rollback even when cleanup fails and preserves failure
           );
         } else {
           NodeAssert.match(result.stderr, /injected rollback failure/);
-          NodeAssert.equal(NodeFS.existsSync(destination), false);
         }
-      } else {
-        NodeAssert.equal(backup, undefined);
       }
 
       assertPreviousSnapshot(preserved, metadata);
-      NodeAssert.deepEqual(
-        entries.sort(),
-        [
-          ...(faults.some((fault) => fault !== "backup-result") ? ["state.json"] : []),
-          ...(staging ? [staging] : []),
-          ...(backup ? [backup] : []),
-        ].sort((left, right) => left.localeCompare(right)),
-      );
+      NodeAssert.deepEqual(entries.sort(), [
+        ...(backupRetained ? ["backup"] : []),
+        ...(cleanupFailed ? ["staging"] : []),
+        ...(retained ? ["state.json"] : []),
+      ]);
       NodeAssert.deepEqual(
         NodeFS.readdirSync(NodePath.dirname(destination)).sort(),
         [
           ...(faults.includes("rollback") ? [] : ["typescript-config-policy"]),
-          ...(faults.some((fault) => fault !== "backup-result")
-            ? [".typescript-config-policy.transaction"]
-            : []),
+          ...(retained ? [".typescript-config-policy.transaction"] : []),
         ].sort(),
       );
       NodeFS.rmSync(NodePath.dirname(destination), { recursive: true });
