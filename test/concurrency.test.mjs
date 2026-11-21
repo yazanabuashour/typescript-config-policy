@@ -71,10 +71,12 @@ NodeTest(
       ".typescript-config-policy.transaction",
     );
 
-    let running;
+    const resources = { exporter: null };
 
     t.after(async () => {
-      if (running) await stopExporter(running.first, running.finished);
+      if (resources.exporter) {
+        await stopExporter(resources.exporter.first, resources.exporter.finished);
+      }
 
       NodeFS.rmSync(directory, { recursive: true, force: true });
     });
@@ -90,8 +92,8 @@ NodeTest(
       NodePath.join(directory, "alias", "tools"),
       "junction",
     );
-    running = pausedExporter(directory, destination);
-    const { first, finished, barrier } = running;
+    resources.exporter = pausedExporter(directory, destination);
+    const { first, finished, barrier } = resources.exporter;
     let stderr = "";
 
     first.stderr.setEncoding("utf8");
