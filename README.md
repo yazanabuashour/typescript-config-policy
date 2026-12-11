@@ -31,6 +31,9 @@ repository in `devDependencies`:
 }
 ```
 
+With npm 12+, add `allow-remote=root` to the consumer's `.npmrc` so npm allows
+root-declared archive URLs while keeping transitive remote URLs blocked.
+
 Then extend one profile in the consumer's `tsconfig.json`:
 
 ```json
