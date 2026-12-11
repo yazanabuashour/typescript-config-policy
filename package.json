@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
-    "@yazanabuashour/oxlint-config": "https://github.com/yazanabuashour/typescript-lint-policy/archive/1e779a6030a6c48b49b96538c54d536dce83692e.tar.gz",
+    "@yazanabuashour/oxlint-config": "https://github.com/yazanabuashour/typescript-lint-policy/archive/f502c08781fbdf6e01be48efd8bff37530db5bd9.tar.gz",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
