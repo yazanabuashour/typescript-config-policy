@@ -85,18 +85,14 @@ NodeTest("base checks incomplete returns, dead bindings, and declaration files",
   }
 });
 
-NodeTest("vendored Node source profile emits runnable JavaScript from .ts imports", () => {
+NodeTest("packaged Node source profile emits runnable JavaScript from .ts imports", () => {
   const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "typescript-policy-emit-"));
-  const destination = NodePath.join(directory, "tools", "typescript-config-policy");
 
   try {
-    const exported = NodeChildProcess.spawnSync(
-      NodeProcess.execPath,
-      [NodePath.join(root, "scripts", "vendor.mjs"), destination],
-      { encoding: "utf8" },
-    );
+    const installed = NodePath.join(directory, "node_modules", "@yazanabuashour", "tsconfig");
+    NodeFS.mkdirSync(NodePath.dirname(installed), { recursive: true });
+    NodeFS.symlinkSync(root, installed, "junction");
 
-    NodeAssert.equal(exported.status, 0, exported.stdout + exported.stderr);
     NodeFS.writeFileSync(NodePath.join(directory, "package.json"), '{"type":"module"}\n');
     NodeFS.writeFileSync(NodePath.join(directory, "value.ts"), "export const value = 42;\n");
     NodeFS.writeFileSync(
@@ -106,7 +102,7 @@ NodeTest("vendored Node source profile emits runnable JavaScript from .ts import
     NodeFS.writeFileSync(
       NodePath.join(directory, "tsconfig.json"),
       JSON.stringify({
-        extends: NodePath.join(destination, "node-ts-source.json"),
+        extends: "@yazanabuashour/tsconfig/node-ts-source.json",
         compilerOptions: {
           declaration: true,
           lib: ["ES2024"],

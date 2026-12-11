@@ -1,15 +1,12 @@
 # TypeScript configuration policy
 
 This public GitHub repository exports strict, portable TypeScript configuration
-profiles under the MIT license. Consumers vendor an exact snapshot, including
-`LICENSE`. Keep `private: true` in `package.json` to block npm registry publication;
-it does not control GitHub visibility. Do not publish this package to a registry
-or add consumer-specific settings to the shared profiles.
-
-The exporter records the public repository URL and a digest of profile content
-in `SOURCE.json`. Keep that digest scoped to the profiles. Do not claim a commit
-pin unless that commit contains the exact exported files. Preserve destination
-identity checks and rollback when changing the exporter.
+profiles under the MIT license. Consumers pin `@yazanabuashour/tsconfig` to a
+full commit of this repository in `devDependencies` and extend a profile from
+`@yazanabuashour/tsconfig/<profile>.json`. Keep `private: true` in `package.json`
+to block npm registry publication; it does not control GitHub visibility. Do not
+publish this package to a registry or add consumer-specific settings to the
+shared profiles.
 
 ## Profiles
 
