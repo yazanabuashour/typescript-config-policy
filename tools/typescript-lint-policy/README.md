@@ -142,6 +142,6 @@ snapshot intentionally omits their inputs.
    the old snapshot, not the old directory itself. Its parent must exist, and the
    destination must be outside the producer tree.
 4. Verify `SOURCE.json.commit` matches the selected commit. Compare the export,
-   including all license notices, `UPSTREAM.md`, and provenance.
+   including all license notices, `NOTICE.md`, and provenance.
 5. Replace the old snapshot after review.
 6. Update the consumer's dependency lockfile and run its gates.

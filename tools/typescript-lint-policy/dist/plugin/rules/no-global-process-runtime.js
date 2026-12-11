@@ -1,5 +1,6 @@
 import { defineRule, } from "@oxlint/plugins";
 import { getMemberPropertyName, getPropertyName, literalStringValue, unwrapExpression, } from "../shared/ast.js";
+import { resolveVariable as resolveScopeVariable } from "../shared/scope.js";
 const RUNTIME_PROPERTIES = new Set(["platform", "arch"]);
 const NODE_OS_MODULES = new Set(["node:os", "os"]);
 function normalizePath(path) {
@@ -26,16 +27,9 @@ function isAllowedFile(filename, cwd, allowed) {
     return allowed.some((suffix) => path === suffix || path.endsWith(`/${suffix}`));
 }
 function resolveVariable(sourceCode, identifier) {
-    if (identifier.type !== "Identifier")
-        return null;
-    let scope = sourceCode.getScope(identifier);
-    while (scope !== null) {
-        const variable = scope.set.get(identifier.name);
-        if (variable !== undefined)
-            return variable;
-        scope = scope.upper;
-    }
-    return null;
+    return identifier.type === "Identifier"
+        ? resolveScopeVariable(sourceCode, identifier)
+        : null;
 }
 function isUnshadowedGlobal(sourceCode, node, name) {
     const expression = unwrapExpression(node);

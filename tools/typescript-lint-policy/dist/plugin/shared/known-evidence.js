@@ -1,6 +1,7 @@
-import { containsUnknownType, functionParameterBindingName, functionParameterTypeAnnotation, } from "../../vendor/anti-slop/src/shared/function-parameters.js";
+import { containsUnknownType, functionParameterBindingName, functionParameterTypeAnnotation, } from "./function-parameters.js";
 import { isKnownEvidenceExpression } from "./expression-evidence.js";
 import { childNodes } from "./ast.js";
+import { resolveVariable } from "./scope.js";
 import { visibleTypeDeclaration } from "./type-alias-resolution.js";
 import { classifyUnsafeDictionaryValue } from "./unsafe-dictionary.js";
 function unwrapExpression(expression) {
@@ -13,16 +14,6 @@ function unwrapExpression(expression) {
         current = current.expression;
     }
     return current;
-}
-export function resolveVariable(sourceCode, identifier) {
-    let scope = sourceCode.getScope(identifier);
-    while (scope !== null) {
-        const variable = scope.set.get(identifier.name);
-        if (variable !== undefined)
-            return variable;
-        scope = scope.upper;
-    }
-    return null;
 }
 export function variableDeclarator(variable) {
     if (variable.defs.length !== 1)

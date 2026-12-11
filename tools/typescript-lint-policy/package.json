@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Strict Oxlint policy with pinned anti-slop rules and local additions",
+  "description": "Strict, portable Oxlint policy for TypeScript",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,16 +19,15 @@
     "node": ">=22.18.0"
   },
   "peerDependencies": {
-    "@oxlint/plugins": "1.94.0",
-    "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2007"
+    "@oxlint/plugins": "1.96.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009"
   },
   "files": [
     "dist",
     "receipts",
     "README.md",
-    "UPSTREAM.md",
-    "UPSTREAM-SOURCE.json",
+    "NOTICE.md",
     "LICENSE",
     "LICENSE.anti-slop",
     "LICENSE.eslint-stylistic",

@@ -1,9 +1,16 @@
 import { defineRule } from "@oxlint/plugins";
-import { noManualEffectErrorTagRule as upstreamRule } from "../../vendor/anti-slop/src/effect/rules/no-manual-effect-error-tag.js";
-import { isReasonTagMember, isTagMember, tagMemberFromComparison, } from "../../vendor/anti-slop/src/effect/shared/tagged-values.js";
-import { isInsideBroadEffectHandler } from "./tagged-values.js";
+import { isInsideBroadEffectHandler, isReasonTagMember, isTagMember, tagMemberFromComparison, } from "./tagged-values.js";
 export const noManualEffectErrorTagRule = defineRule({
-    ...upstreamRule,
+    meta: {
+        type: "problem",
+        docs: {
+            description: "Use Effect tagged error handlers instead of manually branching on `_tag` in a catch handler.",
+        },
+        messages: {
+            tag: "Use Effect.catchTag or Effect.catchTags instead of manually discriminating a tagged error in a broad Effect catch handler.",
+            reason: "Use Effect.catchReason or Effect.catchReasons instead of manually discriminating a tagged `reason` in a broad Effect catch handler.",
+        },
+    },
     createOnce(context) {
         return {
             BinaryExpression(node) {

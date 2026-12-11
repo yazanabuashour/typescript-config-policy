@@ -1,9 +1,16 @@
 import { defineRule } from "@oxlint/plugins";
-import { noManualTagComparisonRule as upstreamRule } from "../../vendor/anti-slop/src/effect/rules/no-manual-tag-comparison.js";
-import { isTagMember, tagMemberFromComparison, } from "../../vendor/anti-slop/src/effect/shared/tagged-values.js";
-import { isInsideBroadEffectHandler } from "./tagged-values.js";
+import { isInsideBroadEffectHandler, isTagMember, tagMemberFromComparison, } from "./tagged-values.js";
 export const noManualTagComparisonRule = defineRule({
-    ...upstreamRule,
+    meta: {
+        type: "problem",
+        docs: {
+            description: "Use Effect Match or Predicate helpers instead of manually branching on `_tag`.",
+        },
+        messages: {
+            manualComparison: "Use Match.tag/Match.tags for tagged-value branching, or Predicate.isTagged for a simple reusable predicate.",
+            manualSwitch: "Use Match.value(value).pipe(Match.tag/Match.tags/Match.tagsExhaustive) or the tagged enum `$match` helper instead of switching on `_tag`.",
+        },
+    },
     createOnce(context) {
         return {
             BinaryExpression(node) {
