@@ -1,5 +1,26 @@
 # TypeScript configuration policy
 
+> [!WARNING]
+> **Superseded by [typescript-lint-policy](https://github.com/yazanabuashour/typescript-lint-policy).**
+> All five TypeScript profiles (`base.json`, `portable.json`, `node.json`,
+> `node-ts-source.json`, and `bundler.json`) now ship inside
+> `@yazanabuashour/oxlint-config` at
+> `@yazanabuashour/oxlint-config/tsconfig/<profile>.json`, starting at commit
+> [`030ef0a278a563f5658375bd179ad05b8f1a4972`](https://github.com/yazanabuashour/typescript-lint-policy/commit/030ef0a278a563f5658375bd179ad05b8f1a4972).
+> This repository stays intact so historical commit pins keep resolving; make
+> new profile changes in `typescript-lint-policy`.
+>
+> Follow these steps to migrate from `@yazanabuashour/tsconfig`:
+>
+> 1. Pin `@yazanabuashour/oxlint-config` to commit
+>    `030ef0a278a563f5658375bd179ad05b8f1a4972` or newer in `devDependencies`.
+>    Follow the
+>    [typescript-lint-policy consumer guide](https://github.com/yazanabuashour/typescript-lint-policy/blob/main/docs/consumer.md)
+>    for peer versions and `.npmrc`.
+> 2. Replace the `@yazanabuashour/tsconfig` prefix in every `extends` entry with
+>    `@yazanabuashour/oxlint-config/tsconfig` and keep the same profile filename.
+> 3. Remove `@yazanabuashour/tsconfig` and refresh the lockfile.
+
 Strict, dependency-free TypeScript configuration profiles distributed from this
 [public GitHub repository](https://github.com/yazanabuashour/typescript-config-policy).
 Use TypeScript 7 or newer. The profiles use the [MIT license](LICENSE); there is

@@ -1,5 +1,12 @@
 # TypeScript configuration policy
 
+This repository is superseded by `yazanabuashour/typescript-lint-policy`
+(`@yazanabuashour/oxlint-config`), which ships all five TypeScript profiles at
+`@yazanabuashour/oxlint-config/tsconfig/<profile>.json` starting at commit
+`030ef0a278a563f5658375bd179ad05b8f1a4972`. Do not add new policy changes here;
+make them in `typescript-lint-policy` instead. Keep the five root profiles and
+tests intact so historical commit pins remain valid.
+
 This public GitHub repository exports strict, portable TypeScript configuration
 profiles under the MIT license. Consumers pin `@yazanabuashour/tsconfig` to a
 full commit of this repository in `devDependencies` and extend a profile from
